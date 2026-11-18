@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:17
+    container_name: sudettes-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sudettes
+      POSTGRES_PASSWORD: sudettes
+      POSTGRES_DB: sudettes
+    ports:
+      - "5434:5432"
+    volumes:
+      - sudettes-data:/var/lib/postgresql/data
+
+  # Fausse boîte mail pour le développement : capte tous les emails envoyés par le site.
+  # Voir les emails : http://localhost:8025 (rien n'est envoyé à de vraies adresses)
+  mail:
+    image: axllent/mailpit:v1.27
+    container_name: sudettes-mail
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # interface web
+
+volumes:
+  sudettes-data:
