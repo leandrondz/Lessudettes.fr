@@ -1,4 +1,5 @@
 
+
 # Les Sudettes
 
 Site des Sudettes : événements lifestyle, bien-être et solidaires à Marseille. Le projet comprend un site vitrine, la consultation et la réservation d'événements, une galerie photo, un formulaire de contact et un espace d'administration.
@@ -598,3 +599,4 @@ Vérifier que le dossier de migration est bien présent dans `backend/prisma/mig
 ---
 
 **Important :** le paiement Stripe est une évolution à venir. Le webhook Stripe n'est pas implémenté ni monté dans le serveur actuel.
+
