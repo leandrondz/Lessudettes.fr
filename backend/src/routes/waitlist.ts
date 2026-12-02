@@ -1,3 +1,5 @@
+import { actor, securityLog } from "../lib/securityLog.js";
+import { formLimiter } from "../lib/rateLimit.js";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
@@ -18,7 +20,7 @@ const entrySchema = z.object({
 });
 
 // S'inscrire sur la liste d'attente d'un événement complet
-waitlistRouter.post("/", async (req, res) => {
+waitlistRouter.post("/", formLimiter, async (req, res) => {
   const parsed = entrySchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: z.flattenError(parsed.error) });
   const data = { ...parsed.data, email: parsed.data.email.toLowerCase() };
@@ -78,5 +80,6 @@ waitlistRouter.delete("/:id", requireAdmin, async (req, res) => {
   if (!exists) return res.status(404).json({ error: "Inscription introuvable" });
 
   await prisma.waitlistEntry.delete({ where: { id_waitlist: id } });
+  securityLog("waitlist_deleted", { ...actor(req, res.locals), waitlist: id });
   res.status(204).end();
 });

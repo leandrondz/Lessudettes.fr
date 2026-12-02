@@ -11,13 +11,23 @@ import { authRouter } from "./routes/auth.js";
 import { waitlistRouter } from "./routes/waitlist.js";
 import { startAutoClose } from "./lib/autoClose.js";
 import { UPLOAD_DIR, uploadsRouter } from "./routes/uploads.js";
+import { stripeWebhook } from "./routes/stripe.js";
+import { stripeEnabled } from "./lib/stripe.js";
+import { checkProductionSecrets } from "./lib/auth.js";
+
+// En production, refuse de démarrer avec un secret de session faible ou d'exemple
+checkProductionSecrets();
 
 const app = express();
+// Derrière un proxy (hébergeur, Nginx…), récupère la vraie IP du visiteur pour le limiteur
+if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 const PORT = Number(process.env.API_PORT ?? 3000);
 
 // Middlewares
 app.use(helmet());
 app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
+// Webhook Stripe : corps brut (nécessaire pour vérifier la signature), donc avant express.json()
+app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), stripeWebhook);
 app.use(express.json());
 app.use(cookieParser());
 
@@ -50,6 +60,7 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
 // Démarrage du serveur
 app.listen(PORT, () => {
   console.log(`API Sudettes sur http://localhost:${PORT}`);
+  console.log(stripeEnabled() ? "Paiement en ligne Stripe : activé" : "Paiement en ligne Stripe : désactivé (pas de STRIPE_SECRET_KEY)");
   // Les événements dont la date est passée passent tout seuls en "Terminé"
   startAutoClose();
 });

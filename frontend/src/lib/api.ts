@@ -1,8 +1,8 @@
 // Appels à l'API + types partagés + petits utilitaires d'affichage
 
 export type Category = "SPORT" | "FOOD" | "SOLIDAIRE" | "VOYAGE" | "LIFESTYLE";
-export type EventStatus = "DRAFT" | "UPCOMING" | "OPEN" | "CLOSED";
-export type ReservationStatus = "PENDING" | "PAID" | "CANCELLED";
+export type EventStatus = "DRAFT" | "UPCOMING" | "OPEN" | "CLOSED" | "CANCELLED";
+export type ReservationStatus = "PENDING" | "PAID" | "CANCELLED" | "REFUNDED";
 // available = beaucoup de places · few = dernières places · full = complet
 export type Availability = "available" | "few" | "full";
 
@@ -42,7 +42,13 @@ export type Reservation = {
   status: ReservationStatus;
   created_at: string;
   email_sent?: boolean;
+  checkout_url?: string; // page de paiement Stripe (si le paiement en ligne est activé)
   event?: { title: string; slug: string };
+};
+
+// Résultat d'un paiement Stripe, au retour sur le site
+export type CheckoutResult = Pick<Reservation, "first_name" | "quantity" | "price" | "status"> & {
+  event: { title: string; slug: string };
 };
 
 export type WaitlistEntry = {
@@ -155,13 +161,25 @@ export const STATUS_LABELS: Record<EventStatus, string> = {
   UPCOMING: "À venir",
   OPEN: "Réservable",
   CLOSED: "Terminé",
+  CANCELLED: "Annulé",
 };
 
 export const RESERVATION_LABELS: Record<ReservationStatus, string> = {
   PENDING: "En attente",
   PAID: "Payée",
   CANCELLED: "Annulée",
+  REFUNDED: "Remboursée",
 };
+
+// Résultat de l'annulation d'un événement (admin)
+export type CancelSummary = {
+  notified: number;
+  refunded: number;
+  toRefund: { name: string; email: string; amount: number }[];
+  emailErrors: number;
+};
+
+export const INSTAGRAM_URL = "https://www.instagram.com/lessudettesevents/";
 
 export function formatPrice(cents: number) {
   if (cents === 0) return "Gratuit";
@@ -175,6 +193,17 @@ export function formatDate(iso: string, withTime = true) {
     month: "long",
     ...(withTime && { hour: "2-digit", minute: "2-digit" }),
   });
+}
+
+// "Mercredi 9 décembre, 20:00 – 23:00" si même jour, sinon "Samedi 5 juillet, 10:00 au dimanche 6 juillet, 18:00"
+export function formatDateRange(startIso: string, endIso?: string | null) {
+  const start = new Date(startIso);
+  const day = (d: Date) => d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const time = (d: Date) => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  if (!endIso) return `${day(start)}, ${time(start)}`;
+  const end = new Date(endIso);
+  if (start.toDateString() === end.toDateString()) return `${day(start)}, ${time(start)} – ${time(end)}`;
+  return `${day(start)}, ${time(start)} au ${day(end)}, ${time(end)}`;
 }
 
 export function formatShortDate(iso: string) {

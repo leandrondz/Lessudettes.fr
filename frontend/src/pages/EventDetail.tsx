@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { usePageTitle } from "../lib/usePageTitle";
+import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
-import { api, formatDate, formatPrice } from "../lib/api";
-import type { GalleryPhoto, Reservation, SudEvent, WaitlistEntry } from "../lib/api";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { api, formatDateRange, formatPrice } from "../lib/api";
+import type { CheckoutResult, GalleryPhoto, Reservation, SudEvent, WaitlistEntry } from "../lib/api";
 import { useApi } from "../lib/useApi";
 import { CategoryBadge, ErrorBox, EventImage, Loader, PlacesBadge } from "../components/ui";
 import {
@@ -26,6 +27,7 @@ function ReservationForm({ event, onDone }: { event: SudEvent; onDone: () => voi
   const waitlist = event.availability === "full";
   const maxQuantity = waitlist ? 10 : (event.max_quantity ?? 0);
   const [form, setForm] = useState({ first_name: "", last_name: "", email: "", quantity: 1 });
+  const [accepted, setAccepted] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Reservation | null>(null);
@@ -40,7 +42,13 @@ function ReservationForm({ event, onDone }: { event: SudEvent; onDone: () => voi
       if (waitlist) {
         setWaiting(await api<WaitlistEntry>("/waitlist", { method: "POST", body }));
       } else {
-        setDone(await api<Reservation>("/reservations", { method: "POST", body }));
+        const reservation = await api<Reservation>("/reservations", { method: "POST", body });
+        // Paiement en ligne : direction la page de paiement sécurisée Stripe
+        if (reservation.checkout_url) {
+          window.location.assign(reservation.checkout_url);
+          return;
+        }
+        setDone(reservation);
         onDone();
       }
     } catch (err) {
@@ -55,13 +63,22 @@ function ReservationForm({ event, onDone }: { event: SudEvent; onDone: () => voi
       <div className="flex flex-col items-center text-center">
         <LoveLetterIcon size={48} className="text-rose-dark" />
         <h3 className="mt-2 text-2xl">Merci {done.first_name} !</h3>
-        <p className="mt-2 text-sm text-bordeaux/80">
-          Votre réservation de {done.quantity} place{done.quantity > 1 ? "s" : ""} ({formatPrice(done.price)}) est
-          enregistrée. Vos places sont bloquées pendant 15 minutes.
-        </p>
-        <p className="mt-3 rounded-xl bg-rose-light p-3 text-xs">
-          Le paiement en ligne arrive bientôt : l'équipe vous recontacte par email pour finaliser.
-        </p>
+        {done.status === "PAID" ? (
+          <p className="mt-2 text-sm text-bordeaux/80">
+            Votre inscription ({done.quantity} place{done.quantity > 1 ? "s" : ""}) est confirmée. Un email de
+            confirmation vous a été envoyé.
+          </p>
+        ) : (
+          <>
+            <p className="mt-2 text-sm text-bordeaux/80">
+              Votre réservation de {done.quantity} place{done.quantity > 1 ? "s" : ""} ({formatPrice(done.price)}) est
+              enregistrée.
+            </p>
+            <p className="mt-3 rounded-xl bg-rose-light p-3 text-xs">
+              L'équipe vous recontacte par email pour finaliser le paiement.
+            </p>
+          </>
+        )}
       </div>
     );
   }
@@ -74,6 +91,18 @@ function ReservationForm({ event, onDone }: { event: SudEvent; onDone: () => voi
         <p className="mt-2 text-sm text-bordeaux/80">
           Vous êtes <strong>n°{waiting.position}</strong> sur la liste d'attente. Si des places se libèrent, l'équipe vous
           prévient par email en priorité.
+        </p>
+      </div>
+    );
+  }
+
+  if (event.status === "CANCELLED") {
+    return (
+      <div className="text-center">
+        <p className="font-semibold">Cet événement est annulé.</p>
+        <p className="mt-2 text-sm text-bordeaux/80">
+          Les personnes inscrites ont été prévenues par email.{" "}
+          <Link to="/evenements" className="underline">Voir nos autres événements</Link>
         </p>
       </div>
     );
@@ -141,10 +170,25 @@ function ReservationForm({ event, onDone }: { event: SudEvent; onDone: () => voi
           ))}
         </select>
       </label>
+      <label className="flex items-start gap-2 text-xs text-bordeaux/80">
+        <input required type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-bordeaux"
+          checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+        <span>
+          {waitlist ? (
+            <>J'ai lu la </>
+          ) : (
+            <>
+              J'accepte les{" "}
+              <Link to="/conditions-generales" target="_blank" className="underline">conditions générales</Link> et j'ai lu la{" "}
+            </>
+          )}
+          <Link to="/confidentialite" target="_blank" className="underline">politique de confidentialité</Link>.
+        </span>
+      </label>
       {error && <p className="alert-error">{error}</p>}
       <button type="submit" className="btn-primary mt-2 justify-center" disabled={sending}>
         {sending
-          ? "Envoi…"
+          ? waitlist ? "Envoi…" : "Un instant…"
           : waitlist
             ? "Rejoindre la liste d'attente"
             : event.availability === "few"
@@ -152,6 +196,78 @@ function ReservationForm({ event, onDone }: { event: SudEvent; onDone: () => voi
               : `Réserver · ${formatPrice(total)}`}
       </button>
     </form>
+  );
+}
+
+// Bandeau affiché au retour de la page de paiement Stripe (?paiement=ok ou ?paiement=annule)
+function PaymentBanner({ onPaid }: { onPaid: () => void }) {
+  const [params, setParams] = useSearchParams();
+  const paiement = params.get("paiement");
+  const sessionId = params.get("session_id");
+  const [result, setResult] = useState<CheckoutResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Paiement annulé sur Stripe : on libère tout de suite les places bloquées
+  const abandonId = params.get("r");
+  const abandonToken = params.get("t");
+  useEffect(() => {
+    if (paiement !== "annule" || !abandonId || !abandonToken) return;
+    api(`/reservations/${encodeURIComponent(abandonId)}/abandon`, { method: "POST", body: { token: abandonToken } })
+      .then(() => onPaid())
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paiement, abandonId, abandonToken]);
+
+  useEffect(() => {
+    if (paiement !== "ok" || !sessionId) return;
+    api<CheckoutResult>(`/reservations/checkout/${encodeURIComponent(sessionId)}`)
+      .then((r) => {
+        setResult(r);
+        if (r.status === "PAID") onPaid();
+      })
+      .catch((err) => setError((err as Error).message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paiement, sessionId]);
+
+  if (!paiement) return null;
+  const close = () => setParams({}, { replace: true });
+
+  let content;
+  if (paiement === "annule") {
+    content = (
+      <>
+        <strong>Paiement annulé.</strong> Rien n'a été débité et les places ont été libérées. Vous pouvez réserver à
+        nouveau ci-dessous.
+      </>
+    );
+  } else if (error) {
+    content = <>Nous n'avons pas pu vérifier votre paiement ({error}). Si vous avez été débitée, contactez-nous.</>;
+  } else if (!result) {
+    content = <>Vérification de votre paiement…</>;
+  } else if (result.status === "PAID") {
+    content = (
+      <>
+        <strong>Merci {result.first_name}, c'est confirmé !</strong> Votre paiement de {formatPrice(result.price)} pour{" "}
+        {result.quantity} place{result.quantity > 1 ? "s" : ""} est bien reçu. Un email de confirmation vous a été envoyé.
+      </>
+    );
+  } else {
+    content = <>Votre paiement est en cours de validation. Vous recevrez un email dès qu'il sera confirmé.</>;
+  }
+
+  return (
+    <div
+      role="status"
+      className={`mt-6 flex items-start gap-3 rounded-2xl p-4 text-sm ${
+        result?.status === "PAID" ? "bg-rose text-bordeaux" : "bg-cream text-bordeaux"
+      }`}
+    >
+      {result?.status === "PAID" ? <LoveLetterIcon size={22} className="shrink-0" /> : <TicketIcon size={22} className="shrink-0" />}
+      <p className="flex-1">{content}</p>
+      <button type="button" onClick={close} className="text-xs font-semibold underline">
+        Fermer
+      </button>
+    </div>
   );
 }
 
@@ -243,6 +359,7 @@ function EventPhotos({ event }: { event: SudEvent }) {
 export default function EventDetail() {
   const { slug } = useParams();
   const { data: event, error, loading, reload } = useApi<SudEvent>(`/events/${slug}`);
+  usePageTitle(event?.title ?? (error ? "Événement introuvable" : null));
 
   if (loading && !event) return <Loader />;
   if (error || !event) {
@@ -266,14 +383,18 @@ export default function EventDetail() {
       <Link to={back} className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline">
         <ArrowLeftIcon size={16} /> {event.past ? "Événements passés" : "Tous les événements"}
       </Link>
+      <PaymentBanner onPaid={reload} />
       <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
           <EventImage event={event} className="aspect-[16/9] w-full rounded-3xl" />
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <CategoryBadge category={event.category} />
             {open && <PlacesBadge event={event} size="md" />}
-            {event.past && (
+            {event.past && event.status !== "CANCELLED" && (
               <span className="rounded-full bg-bordeaux px-3 py-1 text-xs font-semibold text-on-bordeaux">Terminé</span>
+            )}
+            {event.status === "CANCELLED" && (
+              <span className="rounded-full bg-danger px-3 py-1 text-xs font-semibold text-white">Annulé</span>
             )}
             {event.level && <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold">{event.level}</span>}
           </div>
@@ -286,8 +407,7 @@ export default function EventDetail() {
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
           <div className="card flex flex-col gap-3 p-6 text-sm">
             <InfoRow icon={<CalendarIcon size={18} />} label="Quand">
-              <span className="inline-block first-letter:uppercase">{formatDate(event.start_at)}</span>
-              {event.end_at && <> au {formatDate(event.end_at)}</>}
+              <span className="inline-block first-letter:uppercase">{formatDateRange(event.start_at, event.end_at)}</span>
             </InfoRow>
             <InfoRow icon={<PinIcon size={18} />} label="Où">{event.lieu}</InfoRow>
             {!event.past && (

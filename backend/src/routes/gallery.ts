@@ -1,3 +1,4 @@
+import { actor, securityLog } from "../lib/securityLog.js";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
@@ -55,5 +56,6 @@ galleryRouter.delete("/:id", requireAdmin, async (req, res) => {
 
   await prisma.galleryPhoto.delete({ where: { id_photo: id } });
   await deleteUpload(exists.url);
+  securityLog("photo_deleted", { ...actor(req, res.locals), photo: id });
   res.status(204).end();
 });

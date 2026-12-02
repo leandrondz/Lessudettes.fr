@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { CloseIcon, InstagramIcon, LogoMark, MailIcon, MenuIcon } from "./icons";
 import { InlineHeart } from "./ui";
+import { INSTAGRAM_URL } from "../lib/api";
 import ThemeToggle from "./ThemeToggle";
 
 const YEAR = new Date().getFullYear();
@@ -122,7 +123,7 @@ function Footer() {
         <div className="flex flex-col gap-2 text-sm">
           <p className="font-semibold">Nous suivre</p>
           <a
-            href="https://www.instagram.com/"
+            href={INSTAGRAM_URL}
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-2 opacity-80 hover:underline hover:opacity-100"
@@ -137,7 +138,12 @@ function Footer() {
           </Link>
         </div>
       </div>
-      <p className="border-t border-on-bordeaux/15 py-4 text-center text-xs opacity-70">© {YEAR} Les Sudettes · Marseille</p>
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-on-bordeaux/15 px-4 py-4 text-center text-xs">
+        <span className="opacity-70">© {YEAR} Les Sudettes · Marseille</span>
+        <Link to="/mentions-legales" className="opacity-70 hover:underline hover:opacity-100">Mentions légales</Link>
+        <Link to="/confidentialite" className="opacity-70 hover:underline hover:opacity-100">Confidentialité</Link>
+        <Link to="/conditions-generales" className="opacity-70 hover:underline hover:opacity-100">Conditions générales</Link>
+      </div>
     </footer>
   );
 }

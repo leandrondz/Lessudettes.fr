@@ -21,12 +21,14 @@ enum EventStatus {
   UPCOMING  // "À venir"
   OPEN      // réservations ouvertes
   CLOSED    // terminé
+  CANCELLED // annulé par l'équipe (participantes prévenues, paiements remboursés)
 }
 
 enum ReservationStatus {
   PENDING   // en attente de paiement
   PAID
   CANCELLED
+  REFUNDED  // remboursée
 }
 
 model User {
@@ -34,6 +36,7 @@ model User {
   username      String?
   email         String   @unique
   password_hash String
+  session_version Int    @default(0) // +1 = toutes les sessions ouvertes sont déconnectées
   name          String?
   created_at    DateTime @default(now())
 

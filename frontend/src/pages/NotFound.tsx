@@ -1,7 +1,9 @@
+import { usePageTitle } from "../lib/usePageTitle";
 import { Link } from "react-router-dom";
 import { LogoMark } from "../components/icons";
 
 export default function NotFound() {
+  usePageTitle("Page introuvable");
   return (
     <section className="mx-auto max-w-xl px-4 py-24 text-center">
       <LogoMark size={64} className="mx-auto mb-2" />

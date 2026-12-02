@@ -1,12 +1,14 @@
 import { prisma } from "./prisma.js";
+import { CHECKOUT_MINUTES, stripeEnabled } from "./stripe.js";
 
-// Une réservation PENDING bloque les places pendant 15 min (le temps de payer)
-export const HOLD_MINUTES = 15;
+// Une réservation PENDING bloque les places le temps de payer :
+// avec Stripe, un peu plus longtemps que la page de paiement (pour qu'une place payée soit toujours libre)
+export const holdMinutes = () => (stripeEnabled() ? CHECKOUT_MINUTES + 4 : 15);
 
 type Db = Pick<typeof prisma, "reservation">;
 
 export async function remainingPlaces(id_event: number, nbr_place: number, db: Db = prisma) {
-  const holdLimit = new Date(Date.now() - HOLD_MINUTES * 60_000);
+  const holdLimit = new Date(Date.now() - holdMinutes() * 60_000);
   const taken = await db.reservation.aggregate({
     _sum: { quantity: true },
     where: {

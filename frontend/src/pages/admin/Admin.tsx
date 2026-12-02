@@ -1,3 +1,4 @@
+import { usePageTitle } from "../../lib/usePageTitle";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -12,7 +13,7 @@ import {
   STATUS_LABELS,
   uploadImages,
 } from "../../lib/api";
-import type { Admin as AdminUser, Category, ContactMessage, GalleryPhoto, Reservation, ReservationStatus, SudEvent, WaitlistEntry } from "../../lib/api";
+import type { Admin as AdminUser, CancelSummary, Category, ContactMessage, GalleryPhoto, Reservation, ReservationStatus, SudEvent, WaitlistEntry } from "../../lib/api";
 import { useApi } from "../../lib/useApi";
 import { ErrorBox, InlineHeart, Loader } from "../../components/ui";
 import { CalendarIcon, CameraIcon, ClockIcon, CategoryIcon, CloseIcon, ImageIcon, MailIcon, TicketIcon } from "../../components/icons";
@@ -68,6 +69,44 @@ function EventsTab() {
   const { data, error, loading, reload } = useApi<SudEvent[]>("/events/admin/all");
   const [editing, setEditing] = useState<SudEvent | null | "new">(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<number | null>(null);
+
+  // Annuler un événement : chaque personne inscrite est prévenue, les paiements en ligne sont remboursés
+  const cancel = async (e: SudEvent) => {
+    const resas = e._count?.reservations ?? 0;
+    const attente = e._count?.waitlist ?? 0;
+    if (
+      !confirm(
+        `Annuler « ${e.title} » ?\n\n` +
+          `• Les réservations ferment et l'événement est marqué « Annulé ».\n` +
+          `• Les personnes inscrites (${resas} réservation${resas > 1 ? "s" : ""}, ${attente} en liste d'attente) reçoivent un email.\n` +
+          `• Les paiements en ligne (Stripe) sont remboursés automatiquement.\n\n` +
+          `Cette action est définitive.`,
+      )
+    )
+      return;
+    const message = prompt("Un mot pour les participantes, ajouté à l'email ? (facultatif, ex. la raison de l'annulation)", "");
+    if (message === null) return;
+    setActionError(null);
+    setCancelling(e.id_event);
+    try {
+      const s = await api<CancelSummary>(`/events/${e.id_event}/cancel`, { method: "POST", body: { message } });
+      const parts = [`« ${e.title} » est annulé. ${s.notified} personne${s.notified > 1 ? "s" : ""} prévenue${s.notified > 1 ? "s" : ""} par email.`];
+      if (s.refunded) parts.push(`${s.refunded} remboursement${s.refunded > 1 ? "s" : ""} Stripe effectué${s.refunded > 1 ? "s" : ""}.`);
+      if (s.toRefund.length)
+        parts.push(
+          `À rembourser vous-même : ${s.toRefund.map((t) => `${t.name} (${formatPrice(t.amount)})`).join(", ")}. Passez ensuite leur réservation en « Remboursée ».`,
+        );
+      if (s.emailErrors) parts.push(`${s.emailErrors} email${s.emailErrors > 1 ? "s" : ""} n'${s.emailErrors > 1 ? "ont" : "a"} pas pu partir (vérifiez le SMTP).`);
+      setNotice(parts.join(" "));
+      reload();
+    } catch (err) {
+      setActionError((err as Error).message);
+    } finally {
+      setCancelling(null);
+    }
+  };
 
   const remove = async (e: SudEvent) => {
     if (!confirm(`Supprimer « ${e.title} » ?`)) return;
@@ -87,6 +126,7 @@ function EventsTab() {
         <button type="button" className="btn-primary" onClick={() => setEditing("new")}>+ Événement</button>
       </div>
       {actionError && <p className="alert-error mb-4">{actionError}</p>}
+      {notice && <Notice text={notice} onClose={() => setNotice(null)} />}
       {loading && !data && <Loader />}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {data && data.length === 0 && <p className="card p-6 text-center">Aucun événement. Créez le premier !</p>}
@@ -115,7 +155,7 @@ function EventsTab() {
                   <td className="whitespace-nowrap p-3">{new Date(e.start_at).toLocaleDateString("fr-FR")}</td>
                   <td className="whitespace-nowrap p-3">{formatPrice(e.price)}</td>
                   <td className="p-3">
-                    <span className="rounded-full bg-rose-light px-2 py-1 text-xs font-semibold">{STATUS_LABELS[e.status]}</span>
+                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${e.status === "CANCELLED" ? "bg-danger/15 text-danger" : "bg-rose-light"}`}>{STATUS_LABELS[e.status]}</span>
                   </td>
                   <td className="whitespace-nowrap p-3">
                     <span className={(e.remaining ?? 0) <= 0 ? "font-semibold text-urgent" : ""}>
@@ -129,6 +169,11 @@ function EventsTab() {
                       <Link to={`/evenements/${e.slug}`} className="mr-3 font-semibold hover:underline">Voir</Link>
                     )}
                     <button type="button" className="mr-3 font-semibold hover:underline" onClick={() => setEditing(e)}>Modifier</button>
+                    {(e.status === "OPEN" || e.status === "UPCOMING") && (
+                      <button type="button" className="mr-3 font-semibold text-danger hover:underline disabled:opacity-50" disabled={cancelling !== null} onClick={() => cancel(e)}>
+                        {cancelling === e.id_event ? "Annulation…" : "Annuler"}
+                      </button>
+                    )}
                     <button type="button" className="font-semibold text-danger hover:underline" onClick={() => remove(e)}>Supprimer</button>
                   </td>
                 </tr>
@@ -152,10 +197,21 @@ function EventsTab() {
 function ReservationsTab() {
   const { data, error, loading, reload } = useApi<Reservation[]>("/reservations");
   const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState<number | null>(null);
 
   // Passer en "Payée" ou "Annulée" envoie automatiquement un email à la personne
   const setStatus = async (r: Reservation, status: ReservationStatus) => {
-    if (status === "CANCELLED" && !confirm(`Annuler la réservation de ${r.first_name} ${r.last_name} ? Un email la prévient.`)) return;
+    if (status === "REFUNDED") {
+      if (r.status !== "PAID") return alert("Seule une réservation payée peut être remboursée.");
+      if (!confirm(`Rembourser ${formatPrice(r.price)} à ${r.first_name} ${r.last_name} ?\n\nSi elle a payé en ligne, le remboursement est fait automatiquement sur sa carte. Sinon, remboursez-la vous-même (virement, espèces…) : le statut sera simplement enregistré. Un email la prévient.`)) return;
+    }
+    if (status === "CANCELLED") {
+      const msg = r.status === "PAID"
+        ? `Annuler la réservation de ${r.first_name} ${r.last_name} SANS la rembourser ?\n\nPour la rembourser, choisissez plutôt « Remboursée ». Un email la prévient.`
+        : `Annuler la réservation de ${r.first_name} ${r.last_name} ? Un email la prévient.`;
+      if (!confirm(msg)) return;
+    }
+    setBusy(r.id_reservation);
     try {
       const updated = await api<Reservation>(`/reservations/${r.id_reservation}`, { method: "PATCH", body: { status } });
       setNotice(
@@ -167,6 +223,22 @@ function ReservationsTab() {
       );
     } catch (e) {
       alert((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+    reload();
+  };
+
+  const remove = async (r: Reservation) => {
+    if (!confirm(`Supprimer définitivement la réservation de ${r.first_name} ${r.last_name} ? Cette action est irréversible.`)) return;
+    setBusy(r.id_reservation);
+    try {
+      await api(`/reservations/${r.id_reservation}`, { method: "DELETE" });
+      setNotice("Réservation supprimée.");
+    } catch (e) {
+      alert((e as Error).message);
+    } finally {
+      setBusy(null);
     }
     reload();
   };
@@ -189,6 +261,7 @@ function ReservationsTab() {
                 <th className="p-3">Montant</th>
                 <th className="p-3">Date</th>
                 <th className="p-3">Statut</th>
+                <th className="p-3" />
               </tr>
             </thead>
             <tbody>
@@ -207,10 +280,19 @@ function ReservationsTab() {
                       aria-label="Statut de la réservation"
                       className="rounded-full border border-rose bg-field px-2 py-1 text-xs font-semibold"
                       value={r.status}
+                      disabled={busy === r.id_reservation}
                       onChange={(e) => setStatus(r, e.target.value as ReservationStatus)}
                     >
                       {Object.entries(RESERVATION_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                     </select>
+                  </td>
+                  <td className="whitespace-nowrap p-3 text-right">
+                    {(r.status === "CANCELLED" || r.status === "REFUNDED") && (
+                      <button type="button" className="text-xs font-semibold text-danger hover:underline disabled:opacity-50"
+                        disabled={busy === r.id_reservation} onClick={() => remove(r)}>
+                        Supprimer
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -219,9 +301,10 @@ function ReservationsTab() {
         </div>
       )}
       <p className="mt-3 text-xs text-bordeaux/60">
-        En attendant le paiement Stripe, passez les réservations en « Payée » à la main : la personne reçoit un email de
-        confirmation. « Annulée » lui envoie un email d'annulation. Une réservation « En attente » libère ses places
-        après 15 minutes.
+        Avec le paiement en ligne Stripe, les réservations passent toutes seules en « Payée » après le paiement. Pour un
+        paiement sur place ou par virement, passez-la en « Payée » à la main : la personne reçoit un email de
+        confirmation. « Annulée » lui envoie un email d'annulation. Une réservation « En attente » non payée libère ses
+        places au bout d'environ 30 minutes.
       </p>
     </div>
   );
@@ -557,6 +640,7 @@ const TABS = [
 ] as const;
 
 export default function Admin() {
+  usePageTitle("Administration");
   const [user, setUser] = useState<AdminUser | null>(null);
   const [checking, setChecking] = useState(true);
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("events");

@@ -28,10 +28,12 @@ export type AggregateUser = {
 
 export type UserAvgAggregateOutputType = {
   id_user: number | null
+  session_version: number | null
 }
 
 export type UserSumAggregateOutputType = {
   id_user: number | null
+  session_version: number | null
 }
 
 export type UserMinAggregateOutputType = {
@@ -39,6 +41,7 @@ export type UserMinAggregateOutputType = {
   username: string | null
   email: string | null
   password_hash: string | null
+  session_version: number | null
   name: string | null
   created_at: Date | null
 }
@@ -48,6 +51,7 @@ export type UserMaxAggregateOutputType = {
   username: string | null
   email: string | null
   password_hash: string | null
+  session_version: number | null
   name: string | null
   created_at: Date | null
 }
@@ -57,6 +61,7 @@ export type UserCountAggregateOutputType = {
   username: number
   email: number
   password_hash: number
+  session_version: number
   name: number
   created_at: number
   _all: number
@@ -65,10 +70,12 @@ export type UserCountAggregateOutputType = {
 
 export type UserAvgAggregateInputType = {
   id_user?: true
+  session_version?: true
 }
 
 export type UserSumAggregateInputType = {
   id_user?: true
+  session_version?: true
 }
 
 export type UserMinAggregateInputType = {
@@ -76,6 +83,7 @@ export type UserMinAggregateInputType = {
   username?: true
   email?: true
   password_hash?: true
+  session_version?: true
   name?: true
   created_at?: true
 }
@@ -85,6 +93,7 @@ export type UserMaxAggregateInputType = {
   username?: true
   email?: true
   password_hash?: true
+  session_version?: true
   name?: true
   created_at?: true
 }
@@ -94,6 +103,7 @@ export type UserCountAggregateInputType = {
   username?: true
   email?: true
   password_hash?: true
+  session_version?: true
   name?: true
   created_at?: true
   _all?: true
@@ -190,6 +200,7 @@ export type UserGroupByOutputType = {
   username: string | null
   email: string
   password_hash: string
+  session_version: number
   name: string | null
   created_at: Date
   _count: UserCountAggregateOutputType | null
@@ -222,6 +233,7 @@ export type UserWhereInput = {
   username?: Prisma.StringNullableFilter<"User"> | string | null
   email?: Prisma.StringFilter<"User"> | string
   password_hash?: Prisma.StringFilter<"User"> | string
+  session_version?: Prisma.IntFilter<"User"> | number
   name?: Prisma.StringNullableFilter<"User"> | string | null
   created_at?: Prisma.DateTimeFilter<"User"> | Date | string
 }
@@ -231,6 +243,7 @@ export type UserOrderByWithRelationInput = {
   username?: Prisma.SortOrderInput | Prisma.SortOrder
   email?: Prisma.SortOrder
   password_hash?: Prisma.SortOrder
+  session_version?: Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
 }
@@ -243,6 +256,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   username?: Prisma.StringNullableFilter<"User"> | string | null
   password_hash?: Prisma.StringFilter<"User"> | string
+  session_version?: Prisma.IntFilter<"User"> | number
   name?: Prisma.StringNullableFilter<"User"> | string | null
   created_at?: Prisma.DateTimeFilter<"User"> | Date | string
 }, "id_user" | "email">
@@ -252,6 +266,7 @@ export type UserOrderByWithAggregationInput = {
   username?: Prisma.SortOrderInput | Prisma.SortOrder
   email?: Prisma.SortOrder
   password_hash?: Prisma.SortOrder
+  session_version?: Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
@@ -269,6 +284,7 @@ export type UserScalarWhereWithAggregatesInput = {
   username?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   email?: Prisma.StringWithAggregatesFilter<"User"> | string
   password_hash?: Prisma.StringWithAggregatesFilter<"User"> | string
+  session_version?: Prisma.IntWithAggregatesFilter<"User"> | number
   name?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   created_at?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
 }
@@ -277,6 +293,7 @@ export type UserCreateInput = {
   username?: string | null
   email: string
   password_hash: string
+  session_version?: number
   name?: string | null
   created_at?: Date | string
 }
@@ -286,6 +303,7 @@ export type UserUncheckedCreateInput = {
   username?: string | null
   email: string
   password_hash: string
+  session_version?: number
   name?: string | null
   created_at?: Date | string
 }
@@ -294,6 +312,7 @@ export type UserUpdateInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password_hash?: Prisma.StringFieldUpdateOperationsInput | string
+  session_version?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -303,6 +322,7 @@ export type UserUncheckedUpdateInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password_hash?: Prisma.StringFieldUpdateOperationsInput | string
+  session_version?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -312,6 +332,7 @@ export type UserCreateManyInput = {
   username?: string | null
   email: string
   password_hash: string
+  session_version?: number
   name?: string | null
   created_at?: Date | string
 }
@@ -320,6 +341,7 @@ export type UserUpdateManyMutationInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password_hash?: Prisma.StringFieldUpdateOperationsInput | string
+  session_version?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -329,6 +351,7 @@ export type UserUncheckedUpdateManyInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password_hash?: Prisma.StringFieldUpdateOperationsInput | string
+  session_version?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -338,12 +361,14 @@ export type UserCountOrderByAggregateInput = {
   username?: Prisma.SortOrder
   email?: Prisma.SortOrder
   password_hash?: Prisma.SortOrder
+  session_version?: Prisma.SortOrder
   name?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
 }
 
 export type UserAvgOrderByAggregateInput = {
   id_user?: Prisma.SortOrder
+  session_version?: Prisma.SortOrder
 }
 
 export type UserMaxOrderByAggregateInput = {
@@ -351,6 +376,7 @@ export type UserMaxOrderByAggregateInput = {
   username?: Prisma.SortOrder
   email?: Prisma.SortOrder
   password_hash?: Prisma.SortOrder
+  session_version?: Prisma.SortOrder
   name?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
 }
@@ -360,12 +386,14 @@ export type UserMinOrderByAggregateInput = {
   username?: Prisma.SortOrder
   email?: Prisma.SortOrder
   password_hash?: Prisma.SortOrder
+  session_version?: Prisma.SortOrder
   name?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
 }
 
 export type UserSumOrderByAggregateInput = {
   id_user?: Prisma.SortOrder
+  session_version?: Prisma.SortOrder
 }
 
 export type NullableStringFieldUpdateOperationsInput = {
@@ -376,16 +404,16 @@ export type StringFieldUpdateOperationsInput = {
   set?: string
 }
 
-export type DateTimeFieldUpdateOperationsInput = {
-  set?: Date | string
-}
-
 export type IntFieldUpdateOperationsInput = {
   set?: number
   increment?: number
   decrement?: number
   multiply?: number
   divide?: number
+}
+
+export type DateTimeFieldUpdateOperationsInput = {
+  set?: Date | string
 }
 
 
@@ -395,6 +423,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   username?: boolean
   email?: boolean
   password_hash?: boolean
+  session_version?: boolean
   name?: boolean
   created_at?: boolean
 }, ExtArgs["result"]["user"]>
@@ -404,6 +433,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   username?: boolean
   email?: boolean
   password_hash?: boolean
+  session_version?: boolean
   name?: boolean
   created_at?: boolean
 }, ExtArgs["result"]["user"]>
@@ -413,6 +443,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   username?: boolean
   email?: boolean
   password_hash?: boolean
+  session_version?: boolean
   name?: boolean
   created_at?: boolean
 }, ExtArgs["result"]["user"]>
@@ -422,11 +453,12 @@ export type UserSelectScalar = {
   username?: boolean
   email?: boolean
   password_hash?: boolean
+  session_version?: boolean
   name?: boolean
   created_at?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id_user" | "username" | "email" | "password_hash" | "name" | "created_at", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id_user" | "username" | "email" | "password_hash" | "session_version" | "name" | "created_at", ExtArgs["result"]["user"]>
 
 export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "User"
@@ -436,6 +468,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     username: string | null
     email: string
     password_hash: string
+    session_version: number
     name: string | null
     created_at: Date
   }, ExtArgs["result"]["user"]>
@@ -865,6 +898,7 @@ export interface UserFieldRefs {
   readonly username: Prisma.FieldRef<"User", 'String'>
   readonly email: Prisma.FieldRef<"User", 'String'>
   readonly password_hash: Prisma.FieldRef<"User", 'String'>
+  readonly session_version: Prisma.FieldRef<"User", 'Int'>
   readonly name: Prisma.FieldRef<"User", 'String'>
   readonly created_at: Prisma.FieldRef<"User", 'DateTime'>
 }

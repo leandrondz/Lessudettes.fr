@@ -65,14 +65,15 @@ export function reservationReceived(r: { first_name: string; email: string; quan
   };
 }
 
-export function reservationConfirmed(r: { first_name: string; email: string; quantity: number }, e: EventInfo): Mail {
+export function reservationConfirmed(r: { first_name: string; email: string; quantity: number; price?: number }, e: EventInfo): Mail {
+  const intro = r.price === 0 ? "votre inscription est bien enregistrée" : "votre paiement est bien reçu";
   return {
     to: r.email,
     subject: `C'est confirmé : ${e.title}`,
-    text: `Bonjour ${r.first_name},\n\nVotre paiement est bien reçu : vos ${r.quantity} place(s) pour « ${e.title} » sont confirmées.\n${date(e.start_at)} · ${e.lieu}\n\nOn a hâte de vous voir !\nLes Sudettes`,
+    text: `Bonjour ${r.first_name},\n\n${intro[0].toUpperCase() + intro.slice(1)} : vos ${r.quantity} place(s) pour « ${e.title} » sont confirmées.\n${date(e.start_at)} · ${e.lieu}\n\nOn a hâte de vous voir !\nLes Sudettes`,
     html: layout({
       title: "Votre place est confirmée !",
-      body: `<p>Bonjour ${esc(r.first_name)}, votre paiement est bien reçu. On a hâte de vous voir !</p>${eventBlock(e, `<br>Places : ${r.quantity}`)}`,
+      body: `<p>Bonjour ${esc(r.first_name)}, ${intro}. On a hâte de vous voir !</p>${eventBlock(e, `<br>Places : ${r.quantity}`)}`,
       button: { label: "Voir l'événement", url: eventUrl(e) },
     }),
   };
@@ -91,7 +92,70 @@ export function reservationCancelled(r: { first_name: string; email: string }, e
   };
 }
 
+// Comment la personne est remboursée quand on annule
+export type RefundMode = "stripe" | "manual" | "none";
+
+function refundText(mode: RefundMode, amount: number) {
+  if (mode === "stripe")
+    return `Votre paiement de ${euros(amount)} vous est intégralement remboursé sur le moyen de paiement utilisé. Selon votre banque, il apparaît sous 5 à 10 jours ouvrés.`;
+  if (mode === "manual")
+    return `Vous serez intégralement remboursée de ${euros(amount)} : l'équipe vous contacte très vite pour organiser le remboursement.`;
+  return "Aucun paiement n'avait été effectué : vous n'avez rien à faire.";
+}
+
+// L'équipe annule tout l'événement
+export function eventCancelled(
+  r: { first_name: string; email: string; price: number },
+  e: EventInfo,
+  refund: RefundMode,
+  message?: string,
+): Mail {
+  const note = message
+    ? `<p style="background:${ROSE_LIGHT};border-radius:12px;padding:12px 16px"><strong>Le mot de l'équipe :</strong><br>${esc(message).replace(/\n/g, "<br>")}</p>`
+    : "";
+  return {
+    to: r.email,
+    subject: `Événement annulé : ${e.title}`,
+    text: `Bonjour ${r.first_name},\n\nNous sommes vraiment désolées : l'événement « ${e.title} » (${date(e.start_at)}, ${e.lieu}) est annulé.${message ? `\n\nLe mot de l'équipe : ${message}` : ""}\n\n${refundText(refund, r.price)}\n\nUne question ? Répondez simplement à cet email.\n\nLes Sudettes`,
+    html: layout({
+      title: "Événement annulé",
+      body: `<p>Bonjour ${esc(r.first_name)}, nous sommes vraiment désolées : l'événement ci-dessous est annulé.</p>${eventBlock(e)}${note}<p><strong>${refundText(refund, r.price)}</strong></p><p>Une question ? Répondez simplement à cet email. On espère vous retrouver très vite à un prochain événement.</p>`,
+      button: { label: "Voir nos autres événements", url: `${site()}/evenements` },
+    }),
+  };
+}
+
+// Remboursement d'une seule réservation (depuis l'admin)
+export function reservationRefunded(r: { first_name: string; email: string; price: number }, e: EventInfo, viaStripe: boolean): Mail {
+  const how = viaStripe
+    ? "Il est fait sur le moyen de paiement utilisé et apparaît sous 5 à 10 jours ouvrés selon votre banque."
+    : "";
+  return {
+    to: r.email,
+    subject: `Remboursement : ${e.title}`,
+    text: `Bonjour ${r.first_name},\n\nVotre réservation pour « ${e.title} » est annulée et vous avez été remboursée de ${euros(r.price)}. ${how}\n\nLes Sudettes`,
+    html: layout({
+      title: "Vous avez été remboursée",
+      body: `<p>Bonjour ${esc(r.first_name)}, votre réservation pour l'événement ci-dessous est annulée et vous avez été remboursée de <strong>${euros(r.price)}</strong>. ${how}</p>${eventBlock(e)}<p>Une question ? Répondez simplement à cet email.</p>`,
+      button: { label: "Voir nos autres événements", url: `${site()}/evenements` },
+    }),
+  };
+}
+
 // ---------- Liste d'attente ----------
+
+export function waitlistEventCancelled(w: { first_name: string; email: string }, e: EventInfo): Mail {
+  return {
+    to: w.email,
+    subject: `Événement annulé : ${e.title}`,
+    text: `Bonjour ${w.first_name},\n\nVous étiez sur la liste d'attente de « ${e.title} » : l'événement est malheureusement annulé. On espère vous voir à un prochain événement !\n\nLes Sudettes`,
+    html: layout({
+      title: "Événement annulé",
+      body: `<p>Bonjour ${esc(w.first_name)}, vous étiez sur la liste d'attente de l'événement ci-dessous : il est malheureusement annulé.</p>${eventBlock(e)}<p>On espère vous retrouver à un prochain événement !</p>`,
+      button: { label: "Voir nos autres événements", url: `${site()}/evenements` },
+    }),
+  };
+}
 
 export function waitlistJoined(w: { first_name: string; email: string; position: number }, e: EventInfo): Mail {
   return {

@@ -1,3 +1,4 @@
+import { formLimiter } from "../lib/rateLimit.js";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
@@ -14,7 +15,7 @@ const messageSchema = z.object({
   message: z.string().trim().min(5).max(5000),
 });
 
-contactRouter.post("/", async (req, res) => {
+contactRouter.post("/", formLimiter, async (req, res) => {
   const parsed = messageSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: z.flattenError(parsed.error) });
 

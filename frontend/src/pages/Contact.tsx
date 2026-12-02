@@ -1,6 +1,8 @@
+import { usePageTitle } from "../lib/usePageTitle";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { api } from "../lib/api";
+import { Link } from "react-router-dom";
+import { api, INSTAGRAM_URL } from "../lib/api";
 import { InlineHeart, PageHeader } from "../components/ui";
 import { HandshakeIcon, InstagramIcon, LoveLetterIcon, PinIcon } from "../components/icons";
 
@@ -17,6 +19,7 @@ function Info({ icon, title, children }: { icon: ReactNode; title: string; child
 }
 
 export default function Contact() {
+  usePageTitle("Contact");
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +46,7 @@ export default function Contact() {
         <div className="card flex flex-col gap-6 p-8">
           <Info icon={<PinIcon size={20} />} title="Basées à">Marseille</Info>
           <Info icon={<InstagramIcon size={20} />} title="Instagram">
-            <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" className="underline">
+            <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" className="underline">
               Suivez nos aventures
             </a>
           </Info>
@@ -89,6 +92,10 @@ export default function Contact() {
                 <textarea required minLength={5} rows={6} className="field" value={form.message}
                   onChange={(e) => setForm({ ...form, message: e.target.value })} />
               </label>
+              <p className="text-xs text-bordeaux/70">
+                Vos informations servent uniquement à vous répondre.{" "}
+                <Link to="/confidentialite" className="underline">En savoir plus</Link>
+              </p>
               {error && <p className="alert-error">{error}</p>}
               <button type="submit" className="btn-primary justify-center" disabled={state === "sending"}>
                 {state === "sending" ? "Envoi…" : "Envoyer"}

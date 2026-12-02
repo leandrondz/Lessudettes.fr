@@ -24,7 +24,8 @@ export const EventStatus = {
   DRAFT: 'DRAFT',
   UPCOMING: 'UPCOMING',
   OPEN: 'OPEN',
-  CLOSED: 'CLOSED'
+  CLOSED: 'CLOSED',
+  CANCELLED: 'CANCELLED'
 } as const
 
 export type EventStatus = (typeof EventStatus)[keyof typeof EventStatus]
@@ -33,7 +34,8 @@ export type EventStatus = (typeof EventStatus)[keyof typeof EventStatus]
 export const ReservationStatus = {
   PENDING: 'PENDING',
   PAID: 'PAID',
-  CANCELLED: 'CANCELLED'
+  CANCELLED: 'CANCELLED',
+  REFUNDED: 'REFUNDED'
 } as const
 
 export type ReservationStatus = (typeof ReservationStatus)[keyof typeof ReservationStatus]

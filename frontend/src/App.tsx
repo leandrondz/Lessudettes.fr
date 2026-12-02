@@ -8,6 +8,9 @@ import About from "./pages/About";
 import Contact from "./pages/Contact";
 import Admin from "./pages/admin/Admin";
 import NotFound from "./pages/NotFound";
+import MentionsLegales from "./pages/legal/MentionsLegales";
+import Confidentialite from "./pages/legal/Confidentialite";
+import ConditionsGenerales from "./pages/legal/ConditionsGenerales";
 
 export default function App() {
   return (
@@ -20,6 +23,9 @@ export default function App() {
           <Route path="galerie" element={<Gallery />} />
           <Route path="a-propos" element={<About />} />
           <Route path="contact" element={<Contact />} />
+          <Route path="mentions-legales" element={<MentionsLegales />} />
+          <Route path="confidentialite" element={<Confidentialite />} />
+          <Route path="conditions-generales" element={<ConditionsGenerales />} />
           <Route path="admin" element={<Admin />} />
           <Route path="*" element={<NotFound />} />
         </Route>

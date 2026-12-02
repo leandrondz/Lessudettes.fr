@@ -119,7 +119,9 @@ export default function EventForm({
           <label className={label}>
             Statut
             <select className={input} value={form.status} onChange={(e) => set("status", e.target.value as EventStatus)}>
-              {Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {Object.entries(STATUS_LABELS)
+                .filter(([v]) => v !== "CANCELLED" || form.status === "CANCELLED")
+                .map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </label>
           <label className={label}>

@@ -1,3 +1,4 @@
+import { usePageTitle } from "../lib/usePageTitle";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { categoryInfo } from "../lib/api";
@@ -7,6 +8,7 @@ import { CategoryFilter, ErrorBox, InlineHeart, Loader, PageHeader } from "../co
 import { CategoryIcon, CloseIcon } from "../components/icons";
 
 export default function Gallery() {
+  usePageTitle("Galerie");
   const [category, setCategory] = useState<Category | null>(null);
   const [zoomed, setZoomed] = useState<GalleryPhoto | null>(null);
   const { data, error, loading, reload } = useApi<GalleryPhoto[]>(category ? `/gallery?category=${category}` : "/gallery");

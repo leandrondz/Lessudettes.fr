@@ -1,3 +1,4 @@
+import { usePageTitle } from "../lib/usePageTitle";
 import { Link } from "react-router-dom";
 import { CATEGORIES } from "../lib/api";
 import type { GalleryPhoto, SudEvent } from "../lib/api";
@@ -12,6 +13,7 @@ const VALUES = [
 ];
 
 export default function Home() {
+  usePageTitle(null);
   const events = useApi<SudEvent[]>("/events");
   const past = useApi<SudEvent[]>("/events?when=past");
   const photos = useApi<GalleryPhoto[]>("/gallery");

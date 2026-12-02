@@ -1,3 +1,4 @@
+import { usePageTitle } from "../lib/usePageTitle";
 import { useSearchParams } from "react-router-dom";
 import { CATEGORIES } from "../lib/api";
 import type { Category, SudEvent } from "../lib/api";
@@ -6,6 +7,7 @@ import { CategoryFilter, ErrorBox, EventCard, InlineHeart, Loader, PageHeader } 
 import { CalendarIcon, HistoryIcon } from "../components/icons";
 
 export default function Events() {
+  usePageTitle("Événements");
   const [params, setParams] = useSearchParams();
   const raw = params.get("categorie");
   const category = CATEGORIES.some((c) => c.value === raw) ? (raw as Category) : null;

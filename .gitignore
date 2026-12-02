@@ -4,3 +4,4 @@ dist/
 *.log
 *.tsbuildinfo
 backend/uploads/
+backend/logs/

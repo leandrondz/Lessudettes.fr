@@ -1,3 +1,4 @@
+import { usePageTitle } from "../lib/usePageTitle";
 import { Link } from "react-router-dom";
 import { CATEGORIES } from "../lib/api";
 import type { Category } from "../lib/api";
@@ -13,6 +14,7 @@ const DESCRIPTIONS: Record<Category, string> = {
 };
 
 export default function About() {
+  usePageTitle("Qui sommes-nous ?");
   return (
     <>
       <PageHeader title="Qui sommes-nous ?" script="Les Sudettes">
